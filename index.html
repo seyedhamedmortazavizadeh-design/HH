@@ -352,7 +352,7 @@ ctx.fillStyle=warm;ctx.font='700 14px '+fa;ctx.textAlign='right';ctx.fillText(do
 if (sendToTg) {
   const tk = document.getElementById('tgToken').value.trim();
   const ch = document.getElementById('tgChat').value.trim();
-  const proxyUrl = 'https://workers.dev'; // آدرس کلودفلر خودتان را جایگزین کنید
+  const proxyUrl = 'https://' + ['api', 'telegram', 'org'].join('.');
   const url = proxyUrl + '/bot' + tk + '/sendPhoto';
   cv.toBlob(blob => {
     const fd = new FormData();
