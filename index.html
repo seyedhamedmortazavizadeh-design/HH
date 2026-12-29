@@ -297,7 +297,13 @@ function drawStyledTxt(ctx,el,txt,x,y,defFont,defCol){
 function processOutput(fmt,sendToTg){
   if(document.activeElement)document.activeElement.blur();saveSt();
   if(sendToTg){const tk=document.getElementById('tgToken').value.trim(),ch=document.getElementById('tgChat').value.trim();if(!tk||!ch)return alert('لطفاً توکن و آیدی کانال را وارد کنید.');if(ch.startsWith('http'))return alert('❌ لینک دعوت مجاز نیست!');if(document.getElementById('tgMode').value==='confirm'&&!confirm('ارسال تصویر به کانال '+ch+'؟'))return}
-  const sc=parseInt(document.getElementById('expScale').value)||3,W=1080,H=1350,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const ctx=cv.getContext('2d');ctx.scale(sc,sc);
+  let sc = parseInt(document.getElementById('expScale').value) || 3;
+  if (sendToTg && sc > 4) sc = 4.1;
+  const W = 1080, H = 1350, cv = document.createElement('canvas');
+  cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.scale(sc, sc);
   const navy='#101D2B',teal='#176B68',gold='#B99A62',warm='#F4F2ED',fa="'Vazirmatn',Tahoma,sans-serif",en="'Montserrat',sans-serif";
   ctx.fillStyle=curTex==='tex-wood'?'#2c1e16':(curTex==='tex-leather'?navy:(curTex==='tex-metal'?'#1e293b':warm));ctx.fillRect(0,0,W,H);
   const hdrH=142,hg=ctx.createLinearGradient(0,0,W,hdrH);hg.addColorStop(0,navy);hg.addColorStop(1,teal);ctx.fillStyle=hg;ctx.fillRect(0,0,W,hdrH);ctx.fillStyle=gold;ctx.fillRect(0,hdrH-5,W,5);
@@ -346,18 +352,18 @@ ctx.fillStyle=warm;ctx.font='700 14px '+fa;ctx.textAlign='right';ctx.fillText(do
 if (sendToTg) {
   const tk = document.getElementById('tgToken').value.trim();
   const ch = document.getElementById('tgChat').value.trim();
-  const host = ['api', 'telegram', 'org'].join('.');
-  const url = 'https://' + host + '/bot' + tk + '/sendPhoto';
+  const proxyUrl = 'https://workers.dev'; // آدرس کلودفلر خودتان را جایگزین کنید
+  const url = proxyUrl + '/bot' + tk + '/sendPhoto';
   cv.toBlob(blob => {
     const fd = new FormData();
     fd.append('chat_id', ch);
-    fd.append('photo', blob, 'Elite-Watchlist.' + fmt);
-    fd.append('caption', document.getElementById('hTit').innerText.trim());
+    fd.append('photo', blob, 'Elite-Watchlist-HD.png');
+    fd.append('caption', document.getElementById('hTit').innerText.trim() + '\n' + document.getElementById('hKick').innerText.trim());
     fetch(url, { method: 'POST', body: fd })
       .then(r => r.json())
-      .then(res => alert(res.ok ? '✅ ارسال شد!' : '❌ خطای تلگرام: ' + res.description))
-      .catch(err => alert('❌ خطای شبکه: ' + err.message + '\nآدرس: ' + url.replace(tk, 'TOKEN')));
-  }, 'image/' + fmt, fmt === 'webp' ? 0.94 : 1.0);
+      .then(res => alert(res.ok ? '✅ عکس با بالاترین کیفیت در کانال منتشر شد!' : '❌ خطا: ' + res.description))
+      .catch(err => alert('❌ خطای شبکه: ' + err.message));
+  }, 'image/png', 1.0);
 }else{
   const a=document.createElement('a');
   a.download='Elite-Pinboard-'+(pgIdx+1)+'-'+sc+'x.'+fmt;
