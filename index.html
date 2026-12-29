@@ -350,7 +350,7 @@ if(sendToTg){
     fd.append('chat_id',ch);
     fd.append('photo',blob,'Elite-Watchlist.'+fmt);
     fd.append('caption',document.getElementById('hTit').innerText.trim()+'\n'+document.getElementById('hKick').innerText.trim());
-    fetch('https://telegram.org',{method:'POST',body:fd})
+    fetch('https://telegram.org' + tk + '/sendPhoto', { method: 'POST', body: fd })
       .then(r=>r.json())
       .then(res=>alert(res.ok?'✅ تصویر به کانال ارسال شد!':'❌ خطا: '+res.description))
       .catch(()=>alert('❌ خطای اتصال به تلگرام.'));
