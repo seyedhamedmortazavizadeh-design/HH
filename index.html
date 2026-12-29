@@ -355,14 +355,15 @@ if (sendToTg) {
   const proxyUrl = 'https://' + ['api', 'telegram', 'org'].join('.');
   const url = proxyUrl + '/bot' + tk + '/sendPhoto';
 
-  // ساخت بوم اختصاصی با ابعاد طلایی و استاندارد تلگرام (2048x2560) برای جلوگیری از فشرده‌سازی مخرب تلگرام
+  // ابعاد طلایی برای نمایش شارپ و بدون Thumbnail در تلگرام دسکتاپ و موبایل
   const tgCv = document.createElement('canvas');
-  tgCv.width = 2048;
-  tgCv.height = 2560;
+  tgCv.width = 1296;
+  tgCv.height = 1620;
   const tgCtx = tgCv.getContext('2d');
   tgCtx.imageSmoothingEnabled = true;
   tgCtx.imageSmoothingQuality = 'high';
-  tgCtx.drawImage(cv, 0, 0, 2048, 2560);
+  tgCtx.filter = 'contrast(104%) saturate(105%)';
+  tgCtx.drawImage(cv, 0, 0, 1296, 1620);
 
   tgCv.toBlob(blob => {
     const fd = new FormData();
@@ -371,7 +372,7 @@ if (sendToTg) {
     fd.append('caption', document.getElementById('hTit').innerText.trim() + '\n' + document.getElementById('hKick').innerText.trim());
     fetch(url, { method: 'POST', body: fd })
       .then(r => r.json())
-      .then(res => alert(res.ok ? '✅ عکس با حداکثر شفافیت استاندارد تلگرام ارسال شد!' : '❌ خطا: ' + res.description))
+      .then(res => alert(res.ok ? '✅ عکس با وضوح دسکتاپ و موبایل ارسال شد!' : '❌ خطا: ' + res.description))
       .catch(err => alert('❌ خطای شبکه: ' + err.message));
   }, 'image/png', 1.0);
 }else{
