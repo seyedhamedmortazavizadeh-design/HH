@@ -352,69 +352,7 @@ function processOutput(fmt,sendToTg){
     }
 const fy=H-54;ctx.fillStyle=navy;ctx.fillRect(0,fy,W,54);ctx.fillStyle=gold;ctx.fillRect(0,fy,W,3);
 ctx.fillStyle=warm;ctx.font='700 14px '+fa;ctx.textAlign='right';ctx.fillText(document.getElementById('fRight').innerText.trim(),W-44,fy+20);ctx.textAlign='left';ctx.fillText(document.getElementById('fLeft').innerText.trim(),44,fy+20);
-let isStickyOn = false;
-function toggleSticky(on) {
-  isStickyOn = on;
-  const pnl = document.querySelector('.panel');
-  pnl.classList.toggle('sticky-on', on);
-  if (!on) pnl.style.transform = '';
-}
-window.addEventListener('scroll', () => {
-  if (!isStickyOn) return;
-  const pnl = document.querySelector('.panel');
-  const offset = Math.max(0, (window.scrollY - 10) / curZoom);
-  pnl.style.transform = 'translateY(' + offset + 'px)';
-});
-}
 
-function toggleAdminLock() {
-  const box = document.getElementById('tgAdminBox');
-  const btn = document.getElementById('lockBtn');
-  if (!box.classList.contains('tg-locked')) {
-    box.classList.add('tg-locked');
-    btn.innerText = '🔒 مدیریت';
-    return;
-  }
-  let savedPass = localStorage.getItem('elite_admin_pass');
-  if (!savedPass) {
-    const newPass = prompt('یک رمز عبور اختصاصی برای قفل بخش تلگرام تعیین کنید:');
-    if (!newPass || newPass.trim().length < 3) return alert('رمز عبور باید حداقل ۳ کاراکتر باشد.');
-    localStorage.setItem('elite_admin_pass', newPass.trim());
-    savedPass = newPass.trim();
-  }
-  const entered = prompt('رمز عبور مدیریت را وارد کنید (یا برای تغییر رمز عبارت reset را بنویسید):');
-  if (entered === 'reset') {
-    const oldP = prompt('رمز فعلی را وارد کنید:');
-    if (oldP === savedPass) {
-      localStorage.removeItem('elite_admin_pass');
-      alert('رمز قبلی حذف شد؛ دوباره روی قفل بزنید تا رمز جدید بسازید.');
-    } else alert('❌ رمز فعلی اشتباه است.');
-    return;
-  }
-  if (entered === savedPass) {
-    box.classList.remove('tg-locked');
-    btn.innerText = '🔓 قفل کردن';
-  } else if (entered !== null) {
-    alert('❌ رمز عبور اشتباه است! دسترسی مجاز نیست.');
-  }
-}
-
-function applySharpen(ctx, w, h) {
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  const copy = new Uint8ClampedArray(d);
-  const mix = 0.28; // شدت شارپ‌نس بهینه برای فونت فارسی در دسکتاپ
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = (y * w + x) * 4;
-      for (let c = 0; c < 3; c++) {
-        const val = 5 * copy[i + c] - copy[i - 4 + c] - copy[i + 4 + c] - copy[i - w * 4 + c] - copy[i + w * 4 + c];
-        d[i + c] = Math.min(255, Math.max(0, copy[i + c] * (1 - mix) + val * mix));
-      }
-    }
-  }
-  ctx.putImageData(imgData, 0, 0);
-}
 if (sendToTg) {
   const tk = document.getElementById('tgToken').value.trim();
   const ch = document.getElementById('tgChat').value.trim();
@@ -440,7 +378,7 @@ if (sendToTg) {
       .then(res => alert(res.ok ? '✅ عکس با حداکثر شارپ‌نس در کانال منتشر شد!' : '❌ خطا: ' + res.description))
       .catch(err => alert('❌ خطای شبکه: ' + err.message));
   }, 'image/png', 1.0);
-}else{
+} else {
   const a=document.createElement('a');
   a.download='Elite-Pinboard-'+(pgIdx+1)+'-'+sc+'x.'+fmt;
   a.href=cv.toDataURL('image/'+fmt,fmt==='webp'?0.94:1.0);
@@ -449,7 +387,87 @@ if (sendToTg) {
 };
 if(logoURL){const im=new Image();im.onload=()=>finish(im);im.src=logoURL}else finish(null);
 }
+
+let isStickyOn = false;
+function toggleSticky(on) {
+  isStickyOn = on;
+  const pnl = document.querySelector('.panel');
+  pnl.classList.toggle('sticky-on', on);
+  if (!on) pnl.style.transform = '';
+}
+window.addEventListener('scroll', () => {
+  if (!isStickyOn) return;
+  const pnl = document.querySelector('.panel');
+  const offset = Math.max(0, (window.scrollY - 10) / curZoom);
+  pnl.style.transform = 'translateY(' + offset + 'px)';
+});
+
+function toggleAdminLock() {
+  const box = document.getElementById('tgAdminBox');
+  const btn = document.getElementById('lockBtn');
+  if (!box.classList.contains('tg-locked')) {
+    box.classList.add('tg-locked');
+    btn.innerText = '🔒 مدیریت';
+    return;
+  }
+  const savedPass = localStorage.getItem('elite_admin_pass');
+  document.getElementById('passTitle').innerText = savedPass ? '🔒 رمز عبور مدیریت را وارد کنید:' : '🔑 یک رمز عبور جدید تعیین کنید:';
+  document.getElementById('passInput').value = '';
+  document.getElementById('passModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('passInput').focus(), 100);
+}
+
+function closePassModal() {
+  document.getElementById('passModal').style.display = 'none';
+}
+
+function submitAdminPass() {
+  const val = document.getElementById('passInput').value.trim();
+  if (val.length < 3) return alert('رمز عبور باید حداقل ۳ کاراکتر باشد.');
+  let savedPass = localStorage.getItem('elite_admin_pass');
+  if (!savedPass) {
+    localStorage.setItem('elite_admin_pass', val);
+    savedPass = val;
+  }
+  if (val === savedPass) {
+    document.getElementById('tgAdminBox').classList.remove('tg-locked');
+    document.getElementById('lockBtn').innerText = '🔓 قفل کردن';
+    closePassModal();
+  } else {
+    alert('❌ رمز عبور اشتباه است!');
+  }
+}
+
+function applySharpen(ctx, w, h) {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const copy = new Uint8ClampedArray(d);
+  const mix = 0.28;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const val = 5 * copy[i + c] - copy[i - 4 + c] - copy[i + 4 + c] - copy[i - w * 4 + c] - copy[i + w * 4 + c];
+        d[i + c] = Math.min(255, Math.max(0, copy[i + c] * (1 - mix) + val * mix));
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
 render();
 </script>
+
+<div id="passModal" style="display:none;position:fixed;inset:0;background:rgba(16,29,43,.75);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;padding:20px;border-radius:14px;width:300px;text-align:center;border:2px solid var(--gold);box-shadow:0 15px 35px rgba(0,0,0,.4)">
+    <div id="passTitle" style="font-weight:900;font-size:15px;color:var(--navy);margin-bottom:10px">🔒 ورود به بخش مدیریت</div>
+    <input type="password" id="passInput" class="inp" placeholder="رمز عبور را وارد کنید..." style="width:100%;padding:8px;font-size:13px;text-align:center;margin-bottom:12px">
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn gd" style="padding:6px 16px" onclick="submitAdminPass()">تأیید</button>
+      <button class="btn dn" style="padding:6px 14px" onclick="closePassModal()">انصراف</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
