@@ -11,6 +11,8 @@
 body{font-family:'Vazirmatn',Tahoma,sans-serif;background:#cbd5e1;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:8px;overflow-x:auto}
 .app-scaler{transform-origin:top center;display:flex;flex-direction:column;align-items:center;width:1080px}
 .panel{width:1080px;background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.1);display:flex;flex-direction:column;gap:7px}
+.panel.sticky-on{position:sticky;top:6px;z-index:999;box-shadow:0 12px 30px rgba(16,29,43,.25);border:1.5px solid var(--gold)}
+.tg-locked{display:none!important}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding-bottom:6px}
 .row:last-child{border:none;padding:0}
 .grp{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
@@ -95,15 +97,16 @@ body{font-family:'Vazirmatn',Tahoma,sans-serif;background:#cbd5e1;display:flex;f
       <span id="zoomLbl" style="font-size:12px;font-weight:800;min-width:38px;text-align:center">100%</span>
       <button class="btn" onclick="changeZoom(0.1)">➕</button>
       <button class="btn pri" onclick="fitToScreen()">📱 فیت</button>
-      <button class="btn gd" onclick="saveAsDefault()">💾 ذخیره پیش‌فرض</button>
+      <label style="font-size:11px;font-weight:800;color:var(--navy);cursor:pointer;display:flex;align-items:center;gap:3px;background:#fff;padding:3px 7px;border-radius:6px;border:1px solid #cbd5e1"><input type="checkbox" id="stickyChk" onchange="toggleSticky(this.checked)"> 📌 پنل ثابت</label>
+      <button class="btn gd" onclick="saveAsDefault()">💾 ذخیره</button>
       <button class="btn dn" onclick="resetDefault()">↺ ریست</button>
+      <button class="btn" id="lockBtn" onclick="toggleAdminLock()">🔒 مدیریت</button>
     </div>
-    <div class="grp">
-      <input type="password" id="tgToken" class="inp" placeholder="توکن ربات" style="width:125px" onchange="saveTgCfg()">
-      <input type="text" id="tgChat" class="inp" placeholder="@Channel یا -100..." style="width:145px;direction:ltr" onchange="saveTgCfg()">
+    <div class="grp tg-locked" id="tgAdminBox">
+      <input type="password" id="tgToken" class="inp" placeholder="توکن ربات" style="width:120px" onchange="saveTgCfg()">
+      <input type="text" id="tgChat" class="inp" placeholder="@Channel یا -100..." style="width:140px;direction:ltr" onchange="saveTgCfg()">
       <select class="sel" id="tgMode"><option value="confirm">با تأیید</option><option value="auto">خودکار</option></select>
-      <button class="btn tg" onclick="processOutput('webp', true)">✈️ WebP</button>
-      <button class="btn tg" onclick="processOutput('png', true)">✈️ PNG</button>
+      <button class="btn tg" onclick="processOutput('webp', true)">✈️ ارسال</button>
     </div>
   </div>
   <div class="row">
@@ -349,21 +352,72 @@ function processOutput(fmt,sendToTg){
     }
 const fy=H-54;ctx.fillStyle=navy;ctx.fillRect(0,fy,W,54);ctx.fillStyle=gold;ctx.fillRect(0,fy,W,3);
 ctx.fillStyle=warm;ctx.font='700 14px '+fa;ctx.textAlign='right';ctx.fillText(document.getElementById('fRight').innerText.trim(),W-44,fy+20);ctx.textAlign='left';ctx.fillText(document.getElementById('fLeft').innerText.trim(),44,fy+20);
+function toggleSticky(on) {
+  document.querySelector('.panel').classList.toggle('sticky-on', on);
+}
+
+function toggleAdminLock() {
+  const box = document.getElementById('tgAdminBox');
+  const btn = document.getElementById('lockBtn');
+  if (!box.classList.contains('tg-locked')) {
+    box.classList.add('tg-locked');
+    btn.innerText = '🔒 مدیریت';
+    return;
+  }
+  let savedPass = localStorage.getItem('elite_admin_pass');
+  if (!savedPass) {
+    const newPass = prompt('یک رمز عبور اختصاصی برای قفل بخش تلگرام تعیین کنید:');
+    if (!newPass || newPass.trim().length < 3) return alert('رمز عبور باید حداقل ۳ کاراکتر باشد.');
+    localStorage.setItem('elite_admin_pass', newPass.trim());
+    savedPass = newPass.trim();
+  }
+  const entered = prompt('رمز عبور مدیریت را وارد کنید (یا برای تغییر رمز عبارت reset را بنویسید):');
+  if (entered === 'reset') {
+    const oldP = prompt('رمز فعلی را وارد کنید:');
+    if (oldP === savedPass) {
+      localStorage.removeItem('elite_admin_pass');
+      alert('رمز قبلی حذف شد؛ دوباره روی قفل بزنید تا رمز جدید بسازید.');
+    } else alert('❌ رمز فعلی اشتباه است.');
+    return;
+  }
+  if (entered === savedPass) {
+    box.classList.remove('tg-locked');
+    btn.innerText = '🔓 قفل کردن';
+  } else if (entered !== null) {
+    alert('❌ رمز عبور اشتباه است! دسترسی مجاز نیست.');
+  }
+}
+
+function applySharpen(ctx, w, h) {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const copy = new Uint8ClampedArray(d);
+  const mix = 0.28; // شدت شارپ‌نس بهینه برای فونت فارسی در دسکتاپ
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const val = 5 * copy[i + c] - copy[i - 4 + c] - copy[i + 4 + c] - copy[i - w * 4 + c] - copy[i + w * 4 + c];
+        d[i + c] = Math.min(255, Math.max(0, copy[i + c] * (1 - mix) + val * mix));
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
 if (sendToTg) {
   const tk = document.getElementById('tgToken').value.trim();
   const ch = document.getElementById('tgChat').value.trim();
   const proxyUrl = 'https://' + ['api', 'telegram', 'org'].join('.');
   const url = proxyUrl + '/bot' + tk + '/sendPhoto';
 
-  // ابعاد طلایی برای نمایش شارپ و بدون Thumbnail در تلگرام دسکتاپ و موبایل
   const tgCv = document.createElement('canvas');
-  tgCv.width = 1296;
-  tgCv.height = 1620;
+  tgCv.width = 1600;
+  tgCv.height = 2000;
   const tgCtx = tgCv.getContext('2d');
   tgCtx.imageSmoothingEnabled = true;
   tgCtx.imageSmoothingQuality = 'high';
-  tgCtx.filter = 'contrast(104%) saturate(105%)';
-  tgCtx.drawImage(cv, 0, 0, 1296, 1620);
+  tgCtx.drawImage(cv, 0, 0, 1600, 2000);
+  applySharpen(tgCtx, 1600, 2000);
 
   tgCv.toBlob(blob => {
     const fd = new FormData();
@@ -372,7 +426,7 @@ if (sendToTg) {
     fd.append('caption', document.getElementById('hTit').innerText.trim() + '\n' + document.getElementById('hKick').innerText.trim());
     fetch(url, { method: 'POST', body: fd })
       .then(r => r.json())
-      .then(res => alert(res.ok ? '✅ عکس با وضوح دسکتاپ و موبایل ارسال شد!' : '❌ خطا: ' + res.description))
+      .then(res => alert(res.ok ? '✅ عکس با حداکثر شارپ‌نس در کانال منتشر شد!' : '❌ خطا: ' + res.description))
       .catch(err => alert('❌ خطای شبکه: ' + err.message));
   }, 'image/png', 1.0);
 }else{
