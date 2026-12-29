@@ -344,7 +344,9 @@ function processOutput(fmt,sendToTg){
 const fy=H-54;ctx.fillStyle=navy;ctx.fillRect(0,fy,W,54);ctx.fillStyle=gold;ctx.fillRect(0,fy,W,3);
 ctx.fillStyle=warm;ctx.font='700 14px '+fa;ctx.textAlign='right';ctx.fillText(document.getElementById('fRight').innerText.trim(),W-44,fy+20);ctx.textAlign='left';ctx.fillText(document.getElementById('fLeft').innerText.trim(),44,fy+20);
 if(sendToTg){
-  const tk=document.getElementById('tgToken').value.trim(),ch=document.getElementById('tgChat').value.trim();
+  const tk = document.getElementById('tgToken').value.trim();
+  const ch = document.getElementById('tgChat').value.trim();
+  const apiUrl = 'https://' + 'api.telegram.org' + '/bot' + tk + '/sendPhoto';
   cv.toBlob(blob=>{
     const fd=new FormData();
     fd.append('chat_id',ch);
